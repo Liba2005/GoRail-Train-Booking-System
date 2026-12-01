@@ -1,0 +1,204 @@
+{% extends 'app3/base.html' %}
+
+{% block title %}Admin Dashboard | Train Booking System{% endblock %}
+
+{% block content %}
+
+<section class="dashboard-header">
+    <h2>Admin Dashboard</h2>
+    <p>Welcome, {{ user.username }}! Manage your train booking system.</p>
+</section>
+
+
+<!-- DATABASE SUMMARY -->
+<section class="database-summary">
+
+    <h2>Database Overview</h2>
+
+    <div class="dashboard-grid">
+
+        <div class="dashboard-card">
+            <h3>Total Trains</h3>
+            <p>{{ train_count }}</p>
+        </div>
+
+        <div class="dashboard-card">
+            <h3>Total Bookings</h3>
+            <p>{{ booking_count }}</p>
+        </div>
+
+        <div class="dashboard-card">
+            <h3>Total Passengers</h3>
+            <p>{{ passenger_count }}</p>
+        </div>
+
+        <div class="dashboard-card">
+            <h3>Total Seats</h3>
+            <p>{{ seat_count }}</p>
+        </div>
+
+        <div class="dashboard-card">
+            <h3>Total Payments</h3>
+            <p>{{ payment_count }}</p>
+        </div>
+
+        <div class="dashboard-card">
+            <h3>Total Tickets</h3>
+            <p>{{ ticket_count }}</p>
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- PASSENGER AND RECORD SEARCH -->
+<section class="database-search">
+
+    <h2>Search Passenger Records</h2>
+
+    <p>
+        Search using passenger name or any passenger, booking,
+        seat, payment or ticket reference.
+    </p>
+
+    <form method="GET" action="{% url 'admin_dashboard' %}">
+
+        <input type="text" name="q" value="{{ search_query }}" placeholder="Enter passenger name or any record ID..."
+            required>
+
+        <button type="submit" class="btn">
+            Search
+        </button>
+
+        {% if search_query %}
+        <a href="{% url 'admin_dashboard' %}" class="btn">
+            Clear
+        </a>
+        {% endif %}
+
+    </form>
+
+
+    {% if search_query %}
+
+    <h3>Search Results for "{{ search_query }}"</h3>
+
+    {% if search_results %}
+
+    <p>
+        {{ search_results|length }} matching passenger record(s) found.
+    </p>
+
+    {% for passenger in search_results %}
+
+    {% firstof passenger.allocated_seat passenger.ticket.seat as seat %}
+
+
+    <div class="passenger-result">
+
+        <h3>Passenger: {{ passenger.passenger_name }}</h3>
+
+        <p><strong>Passenger ID:</strong> {{ passenger.passenger_reference }}</p>
+
+        <hr>
+
+        <h4>Booking Details</h4>
+
+        <p><strong>Booking ID:</strong> {{ passenger.booking.booking_reference }}</p>
+        <p><strong>Train:</strong> {{ passenger.booking.train.name }}</p>
+        <p><strong>Journey Date:</strong> {{ passenger.booking.journey_date }}</p>
+        <p><strong>Booking Status:</strong> {{ passenger.booking.get_status_display }}</p>
+
+        <hr>
+
+        <h4>Seat Details</h4>
+
+        {% if seat %}
+        <p><strong>Seat ID:</strong> {{ seat.seat_reference }}</p>
+        <p><strong>Coach:</strong> {{ seat.coach }}</p>
+        <p><strong>Seat Number:</strong> {{ seat.seat_number }}</p>
+        <p><strong>Seat Class:</strong> {{ seat.get_seat_class_display }}</p>
+        {% else %}
+        <p>No seat allocated.</p>
+        {% endif %}
+
+        <hr>
+
+        <h4>Payment Details</h4>
+
+        {% if passenger.booking.payment %}
+        <p><strong>Payment ID:</strong> {{ passenger.booking.payment.payment_reference }}</p>
+        <p><strong>Amount:</strong> ₹{{ passenger.booking.payment.amount }}</p>
+        <p><strong>Payment Status:</strong> {{ passenger.booking.payment.get_payment_status_display }}</p>
+        {% else %}
+        <p>No payment record found.</p>
+        {% endif %}
+
+        <hr>
+
+        <h4>Ticket Details</h4>
+
+        {% if passenger.ticket %}
+        <p><strong>Ticket ID:</strong> {{ passenger.ticket.ticket_number }}</p>
+        <p><strong>Ticket Status:</strong> {{ passenger.ticket.get_status_display }}</p>
+        {% else %}
+        <p>No ticket generated.</p>
+        {% endif %}
+
+        <hr>
+
+        <a href="{% url 'admin_bookings' %}" class="btn">Manage Bookings</a>
+
+    </div>
+
+
+    {% endfor %}
+
+    {% else %}
+
+    <p>No matching passenger records found.</p>
+
+    {% endif %}
+
+    {% endif %}
+
+</section>
+
+
+<!-- ADMINISTRATION PANEL -->
+<section>
+
+    <h2>Administration Panel</h2>
+
+    <div class="dashboard-grid">
+
+        <div class="dashboard-card">
+            <h3>Manage Trains</h3>
+            <p>Add new trains, update train information or remove existing trains.</p>
+            <a href="{% url 'trains' %}" class="btn">Manage Trains</a>
+        </div>
+
+        <div class="dashboard-card">
+            <h3>Passenger Bookings</h3>
+            <p>View booking records, passenger details, seats, tickets and payments.</p>
+            <a href="{% url 'admin_bookings' %}" class="btn">View Bookings</a>
+        </div>
+
+        <div class="dashboard-card">
+            <h3>Add a Train</h3>
+            <p>Add a new train to the available train list.</p>
+            <a href="{% url 'add_train' %}" class="btn">Add Train</a>
+        </div>
+
+        <div class="dashboard-card">
+            <h3>Django Admin Panel</h3>
+            <p>Manage all database tables and their records.</p>
+            <a href="/admin/" class="btn">Open Admin Panel</a>
+        </div>
+
+    </div>
+
+</section>
+
+{% endblock %}

@@ -1,0 +1,445 @@
+{% extends 'app3/base.html' %}
+
+{% block title %}User Dashboard | GoRail{% endblock %}
+
+{% block content %}
+
+<style>
+    .my-bookings {
+        margin-top: 25px;
+    }
+
+    .booking-card {
+        margin-bottom: 25px;
+        padding: 22px;
+        border-radius: 12px;
+    }
+
+    .booking-card h3 {
+        margin-bottom: 18px;
+        font-size: 19px;
+    }
+
+    .booking-card h4 {
+        margin: 22px 0 12px;
+        font-size: 16px;
+        font-weight: 600;
+    }
+
+    .booking-table-wrapper {
+        width: 100%;
+        overflow-x: auto;
+        margin-bottom: 18px;
+        border-radius: 9px;
+        border: 1px solid #e2e8f0;
+    }
+
+    .booking-table {
+        width: 100%;
+        min-width: 650px;
+        border-collapse: collapse;
+        font-size: 14px;
+        background: #ffffff;
+    }
+
+    .booking-table thead th {
+        background: #392568;
+        color: #ffffff;
+        padding: 14px 16px;
+        text-align: left;
+        font-weight: 600;
+        letter-spacing: 0.3px;
+        white-space: nowrap;
+        border: none;
+    }
+
+    .booking-table tbody td {
+        padding: 13px 16px;
+        text-align: left;
+        color: #334155;
+        border-bottom: 1px solid #e8edf3;
+        white-space: nowrap;
+    }
+
+    .booking-table tbody tr:nth-child(even) {
+        background: #f8fafc;
+    }
+
+    .booking-table tbody tr:nth-child(odd) {
+        background: #ffffff;
+    }
+
+    .booking-table tbody tr:hover {
+        background: #edf4ff;
+        transition: background 0.2s ease;
+    }
+
+    .booking-table tbody tr:last-child td {
+        border-bottom: none;
+    }
+
+    .ticket-details {
+        margin-top: 12px;
+        padding: 12px 16px;
+        border-radius: 9px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+    }
+
+    .ticket-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 12px 4px;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    .ticket-row:last-child {
+        border-bottom: none;
+    }
+
+    .ticket-row strong {
+        color: #392568;
+    }
+
+    .status-issued {
+        color: #15803d;
+        font-weight: 600;
+        font-size: 13px;
+    }
+
+    .status-pending {
+        color: #b7791f;
+        font-weight: 600;
+        font-size: 13px;
+    }
+
+    .status-cancelled {
+        color: #dc2626;
+        font-weight: 600;
+    }
+
+    .booking-actions {
+        margin-top: 18px;
+    }
+
+    .booking-actions form {
+        margin: 0;
+    }
+
+    @media (max-width: 768px) {
+        .booking-card {
+            padding: 14px;
+        }
+
+        .booking-card h3 {
+            font-size: 16px;
+        }
+
+        .booking-table {
+            font-size: 13px;
+        }
+
+        .booking-table thead th,
+        .booking-table tbody td {
+            padding: 11px 12px;
+        }
+
+        .ticket-row {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+    }
+</style>
+
+<section class="dashboard-header">
+    <h2>My Dashboard</h2>
+    <p>Welcome, {{ user.username }}! Manage your train journeys here.</p>
+</section>
+
+<!-- QUICK ACTIONS -->
+<section>
+    <h2>Quick Actions</h2>
+
+    <div class="dashboard-grid">
+
+        <div class="dashboard-card">
+            <h3>Explore Trains</h3>
+            <p>Browse available trains and check their routes and fares.</p>
+            <a href="{% url 'trains' %}" class="btn">View Trains</a>
+        </div>
+
+        <div class="dashboard-card">
+            <h3>Book a Ticket</h3>
+            <p>Enter your passenger details and reserve your journey.</p>
+            <a href="{% url 'booking' %}" class="btn">Book Now</a>
+        </div>
+
+    </div>
+</section>
+
+<!-- MY BOOKINGS -->
+<section class="my-bookings">
+
+    <h2>My Bookings</h2>
+
+    {% if bookings %}
+
+    {% for booking in bookings %}
+
+    <div class="dashboard-card booking-card">
+
+        <h3>
+            Booking Reference: {{ booking.booking_reference }}
+        </h3>
+
+        <!-- BOOKING DETAILS -->
+        <h4>Booking Details</h4>
+
+        <div class="booking-table-wrapper">
+            <table class="booking-table">
+
+                <thead>
+                    <tr>
+                        <th>Train</th>
+                        <th>Route</th>
+                        <th>Departure</th>
+                        <th>Journey Date</th>
+                        <th>Preferred Seat Class</th>
+                        <th>Booking Status</th>
+                        <th>Payment Status</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    <tr>
+                        <td>
+                            {{ booking.train.number }} -
+                            {{ booking.train.name }}
+                        </td>
+
+                        <td>
+                            {{ booking.train.source }} →
+                            {{ booking.train.destination }}
+                        </td>
+
+                        <td>{{ booking.train.departure }}</td>
+
+                        <td>{{ booking.journey_date }}</td>
+
+                        <td>
+                            {% if booking.preferred_seat_class %}
+                            {{ booking.get_preferred_seat_class_display }}
+                            {% else %}
+                            Not Selected
+                            {% endif %}
+                        </td>
+
+                        <td>{{ booking.get_status_display }}</td>
+
+                        <td>
+                            {% if booking.payment %}
+                            {{ booking.payment.get_payment_status_display }}
+                            {% else %}
+                            Not Recorded
+                            {% endif %}
+                        </td>
+                    </tr>
+                </tbody>
+
+            </table>
+        </div>
+
+
+
+        <!-- PASSENGER AND SEAT DETAILS -->
+        <h4>Passenger and Seat Details</h4>
+
+        <div class="booking-table-wrapper">
+            <table class="booking-table">
+
+                <thead>
+                    <tr>
+                        <th>Passenger Name</th>
+                        <th>Age</th>
+                        <th>Preferred Class</th>
+                        <th>Seat Reference</th>
+                        <th>Train Number</th>
+                        <th>Journey Date</th>
+                        <th>Coach</th>
+                        <th>Seat Number</th>
+                        <th>Allocated Class</th>
+                        <th>Allocation Status</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for passenger in booking.passengers.all %}
+
+                    <tr>
+                        <td>{{ passenger.passenger_name }}</td>
+                        <td>{{ passenger.age }}</td>
+
+                        <td>
+                            {% if booking.preferred_seat_class %}
+                            {{ booking.get_preferred_seat_class_display }}
+                            {% elif passenger.display_seat %}
+                            {{ passenger.display_seat.get_seat_class_display }}
+                            {% else %}
+                            Not Selected
+                            {% endif %}
+                        </td>
+
+                        {% if passenger.display_seat %}
+
+                        <td>{{ passenger.display_seat.seat_reference }}</td>
+                        <td>{{ passenger.display_seat.train.number }}</td>
+                        <td>{{ passenger.display_seat.journey_date }}</td>
+                        <td>{{ passenger.display_seat.coach }}</td>
+                        <td>{{ passenger.display_seat.seat_number }}</td>
+                        <td>{{ passenger.display_seat.get_seat_class_display }}</td>
+                        <td><strong>Allocated</strong></td>
+
+                        {% else %}
+
+                        <td colspan="6">Not Allocated</td>
+                        <td><strong>Not Allocated</strong></td>
+
+                        {% endif %}
+
+                    </tr>
+
+                    {% empty %}
+
+                    <tr>
+                        <td colspan="10">
+                            No passenger details available.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+        </div>
+
+
+
+        <!-- TICKET DETAILS -->
+        <h4>Ticket Details</h4>
+
+        <div class="ticket-details">
+
+            {% for passenger in booking.passengers.all %}
+
+            <div class="ticket-row">
+
+                <div>
+                    <strong>{{ passenger.passenger_name }}</strong>
+                </div>
+
+                <div>
+
+                    {% with ticket=passenger.ticket %}
+
+                    {% if booking.status == 'CANCELLED' %}
+
+                    <span class="status-cancelled">
+                        Booking Cancelled
+                    </span>
+
+                    {% elif ticket %}
+
+                    {% if ticket.status == 'CANCELLED' %}
+
+                    <span class="status-cancelled">
+                        Ticket Cancelled
+                    </span>
+
+                    {% elif booking.status == 'CONFIRMED' and ticket.status == 'VALID' %}
+
+                    <span class="status-issued">
+                        Ticket Issued
+                    </span>
+
+                    <span>
+                        Ticket No: {{ ticket.ticket_number }}
+                    </span>
+
+                    <a href="{% url 'download_ticket' ticket.id %}" class="btn">
+                        Download Ticket
+                    </a>
+
+                    {% else %}
+
+                    <span class="status-pending">
+                        Awaiting Booking Confirmation
+                    </span>
+
+                    {% endif %}
+
+                    {% else %}
+
+                    <span class="status-pending">
+                        Ticket Not Issued
+                    </span>
+
+                    {% endif %}
+
+                    {% endwith %}
+
+                </div>
+
+            </div>
+
+            {% empty %}
+
+            <p>No passenger tickets available.</p>
+
+            {% endfor %}
+
+        </div>
+
+        <!-- CANCELLATION -->
+        <div class="booking-actions">
+
+            {% if booking.status != 'CANCELLED' %}
+
+            <form method="POST" action="{% url 'cancel_booking' booking.id %}"
+                onsubmit="return confirm('Are you sure you want to cancel this booking?');">
+
+                {% csrf_token %}
+
+                <button type="submit" class="btn btn-danger">
+                    Cancel Booking
+                </button>
+
+            </form>
+
+            {% else %}
+
+            <p class="status-cancelled">
+                This booking has been cancelled.
+            </p>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+    {% endfor %}
+
+    {% else %}
+
+    <p>You haven't made any bookings yet.</p>
+
+    {% endif %}
+
+</section>
+
+{% endblock %}

@@ -1,0 +1,156 @@
+{% extends 'app3/base.html' %}
+
+{% block title %}My Profile | GoRail{% endblock %}
+
+{% block content %}
+
+<section class="profile-page">
+
+    <div class="page-heading">
+        <h1>My Profile</h1>
+        <p>View and manage your account information.</p>
+    </div>
+
+    <div class="profile-container">
+
+        <!-- PROFILE IMAGE -->
+        <div class="profile-image-section">
+
+            {% if profile.profile_image %}
+            <img src="{{ profile.profile_image.url }}" alt="Profile Image" class="profile-image">
+            {% else %}
+            <div class="profile-placeholder">
+                {{ request.user.username|first|upper }}
+            </div>
+            {% endif %}
+
+            <h2>
+                {{ request.user.get_full_name|default:request.user.username }}
+            </h2>
+
+
+            <!-- UPLOAD / CHANGE IMAGE -->
+            <form method="POST" enctype="multipart/form-data" class="profile-image-form">
+                {% csrf_token %}
+
+                <input type="hidden" name="action" value="upload">
+
+                <label for="{{ form.profile_image.id_for_label }}">
+                    Choose Profile Image
+                </label>
+
+                {{ form.profile_image }}
+
+                {% for error in form.profile_image.errors %}
+                <p class="form-error">{{ error }}</p>
+                {% endfor %}
+
+                <button type="submit" class="btn">
+                    Upload / Change Image
+                </button>
+            </form>
+
+            <!-- REMOVE IMAGE -->
+            {% if profile.profile_image %}
+            <form method="POST">
+                {% csrf_token %}
+
+                <input type="hidden" name="action" value="remove">
+
+                <button type="submit" class="btn btn-danger">
+                    Remove Profile Image
+                </button>
+            </form>
+            {% endif %}
+
+        </div>
+
+
+        <!-- EDIT PROFILE DETAILS -->
+        <div class="profile-details-section">
+
+            <h2>Personal Information</h2>
+
+            <form method="POST" class="profile-details-form">
+
+                {% csrf_token %}
+
+                <input type="hidden" name="action" value="update_details">
+
+                <div class="profile-field">
+                    <label>Username</label>
+                    <input type="text" value="{{ request.user.username }}" readonly>
+                </div>
+
+                <div class="profile-field">
+                    <label for="{{ details_form.first_name.id_for_label }}">
+                        First Name
+                    </label>
+
+                    {{ details_form.first_name }}
+
+                    {% for error in details_form.first_name.errors %}
+                    <p class="form-error">{{ error }}</p>
+                    {% endfor %}
+                </div>
+
+                <div class="profile-field">
+                    <label for="{{ details_form.last_name.id_for_label }}">
+                        Last Name
+                    </label>
+
+                    {{ details_form.last_name }}
+
+                    {% for error in details_form.last_name.errors %}
+                    <p class="form-error">{{ error }}</p>
+                    {% endfor %}
+                </div>
+
+                <div class="profile-field">
+                    <label for="{{ details_form.email.id_for_label }}">
+                        Email Address
+                    </label>
+
+                    {{ details_form.email }}
+
+                    {% for error in details_form.email.errors %}
+                    <p class="form-error">{{ error }}</p>
+                    {% endfor %}
+                </div>
+
+                <div class="profile-field">
+                    <label>Date Joined</label>
+                    <input type="text" value="{{ request.user.date_joined|date:'d M Y' }}" readonly>
+                </div>
+
+                <div class="profile-field">
+                    <label>Account Type</label>
+                    <input type="text" value="{% if request.user.is_superuser %}Administrator{% else %}User{% endif %}"
+                        readonly>
+                </div>
+
+                <button type="submit" class="btn">
+                    Save Changes
+                </button>
+
+            </form>
+
+        </div>
+
+    </div>
+
+    <div class="profile-back">
+        {% if request.user.is_superuser %}
+        <a href="{% url 'admin_dashboard' %}" class="btn">
+            Back to Dashboard
+        </a>
+        {% else %}
+        <a href="{% url 'user_dashboard' %}" class="btn">
+            Back to Dashboard
+        </a>
+        {% endif %}
+    </div>
+
+</section>
+
+{% endblock %}

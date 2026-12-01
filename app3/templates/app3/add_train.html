@@ -1,0 +1,76 @@
+
+{% extends 'app3/base.html' %}
+
+{% block title %}Add Train | Train Booking System{% endblock %}
+
+{% block content %}
+
+<section class="management-container">
+
+    <h2>Add New Train</h2>
+
+    <p>Enter the train details to add it to the system.</p>
+
+    <form method="POST">
+
+        {% csrf_token %}
+
+        <label for="number">Train Number</label>
+        <input type="text"
+               id="number"
+               name="number"
+               maxlength="10"
+               placeholder="Example: 12601"
+               required>
+
+        <label for="name">Train Name</label>
+        <input type="text"
+               id="name"
+               name="name"
+               maxlength="100"
+               placeholder="Enter train name"
+               required>
+
+        <label for="source">Source Station</label>
+        <input type="text"
+               id="source"
+               name="source"
+               maxlength="100"
+               placeholder="Enter source station"
+               required>
+
+        <label for="destination">Destination Station</label>
+        <input type="text"
+               id="destination"
+               name="destination"
+               maxlength="100"
+               placeholder="Enter destination station"
+               required>
+
+        <label for="departure">Departure Time</label>
+        <input type="time"
+               id="departure"
+               name="departure"
+               required>
+
+        <label for="fare">Ticket Fare (₹)</label>
+        <input type="number"
+               id="fare"
+               name="fare"
+               min="0"
+               placeholder="Enter ticket fare"
+               required>
+
+        <button type="submit" class="btn">
+            Add Train
+        </button>
+
+    </form>
+
+    <a href="{% url 'trains' %}" class="btn">
+        Back to Train List
+    </a>
+
+</section>
+
+{% endblock %}

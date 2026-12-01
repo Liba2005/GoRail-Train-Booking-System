@@ -1,0 +1,266 @@
+
+{% extends 'app3/base.html' %}
+{% load static %}
+
+{% block title %}Book Tickets | Train Booking{% endblock %}
+
+{% block content %}
+
+<section class="booking-page">
+
+    <div class="page-heading">
+        <h1>Book Your Train Tickets</h1>
+        <p>Enter journey details and add all passengers to your booking.</p>
+    </div>
+
+    <div class="booking-info">
+        <p><strong>Booking page visits:</strong> {{ visits }}</p>
+
+        {% if preferred_train %}
+            <p>
+                <strong>Your preferred train:</strong>
+                {{ preferred_train.name }}
+            </p>
+
+            <a href="{% url 'clear_preferred_train' %}">
+                Clear preferred train
+            </a>
+        {% endif %}
+    </div>
+
+    <form method="POST"
+          enctype="multipart/form-data"
+          id="booking-form">
+
+        {% csrf_token %}
+
+        <!-- JOURNEY DETAILS -->
+        <div class="booking-card">
+
+            <h2>1. Journey Details</h2>
+
+            {{ booking_form.non_field_errors }}
+
+            <div class="form-group">
+                <label for="{{ booking_form.train.id_for_label }}">
+                    Select Train
+                </label>
+                {{ booking_form.train }}
+                {{ booking_form.train.errors }}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ booking_form.journey_date.id_for_label }}">
+                    Journey Date
+                </label>
+                {{ booking_form.journey_date }}
+                {{ booking_form.journey_date.errors }}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ booking_form.contact_email.id_for_label }}">
+                    Contact Email
+                </label>
+                {{ booking_form.contact_email }}
+                {{ booking_form.contact_email.errors }}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ booking_form.preferred_seat_class.id_for_label }}">
+                    Preferred Seat Class
+                </label>
+                {{ booking_form.preferred_seat_class }}
+                {{ booking_form.preferred_seat_class.errors }}
+                <small>
+                    Choose the class you prefer. The admin will allocate
+                    your coach and seat number after confirming the booking.
+                </small>
+            </div>
+
+            <div class="form-group">
+                <label for="{{ booking_form.remarks.id_for_label }}">
+                    Remarks (Optional)
+                </label>
+                {{ booking_form.remarks }}
+                {{ booking_form.remarks.errors }}
+            </div>
+
+        </div>
+
+        <!-- PASSENGER DETAILS -->
+        <div class="booking-card">
+
+            <h2>2. Passenger Details</h2>
+            <p>Add details for every passenger travelling.</p>
+
+            {{ passenger_formset.management_form }}
+            {{ passenger_formset.non_form_errors }}
+
+            <div id="passenger-container">
+
+                {% for passenger_form in passenger_formset %}
+
+                    <div class="passenger-card">
+
+                        <div class="passenger-heading">
+                            <h3>Passenger {{ forloop.counter }}</h3>
+
+                            {% if passenger_formset.can_delete %}
+                                <button type="button"
+                                        class="remove-passenger">
+                                    Remove
+                                </button>
+                            {% endif %}
+                        </div>
+
+                        {% for hidden in passenger_form.hidden_fields %}
+                            {{ hidden }}
+                        {% endfor %}
+
+                        <div class="form-group">
+                            <label>Passenger Name</label>
+                            {{ passenger_form.passenger_name }}
+                            {{ passenger_form.passenger_name.errors }}
+                        </div>
+
+                        <div class="form-group">
+                            <label>Age</label>
+                            {{ passenger_form.age }}
+                            {{ passenger_form.age.errors }}
+                        </div>
+
+                        <div class="form-group">
+                            <label>Gender</label>
+                            {{ passenger_form.gender }}
+                            {{ passenger_form.gender.errors }}
+                        </div>
+
+                        <div class="form-group">
+                            <label>ID Proof (Optional)</label>
+                            {{ passenger_form.id_proof }}
+                            {{ passenger_form.id_proof.errors }}
+                        </div>
+
+                        <div class="delete-field" hidden>
+                            {{ passenger_form.DELETE }}
+                        </div>
+
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+            <button type="button"
+                    id="add-passenger"
+                    class="btn btn-secondary">
+                + Add Another Passenger
+            </button>
+
+            <template id="empty-passenger-form">
+
+                <div class="passenger-card">
+
+                    <div class="passenger-heading">
+                        <h3>New Passenger</h3>
+
+                        <button type="button"
+                                class="remove-passenger">
+                            Remove
+                        </button>
+                    </div>
+
+                    {% for hidden in passenger_formset.empty_form.hidden_fields %}
+                        {{ hidden }}
+                    {% endfor %}
+
+                    <div class="form-group">
+                        <label>Passenger Name</label>
+                        {{ passenger_formset.empty_form.passenger_name }}
+                    </div>
+
+                    <div class="form-group">
+                        <label>Age</label>
+                        {{ passenger_formset.empty_form.age }}
+                    </div>
+
+                    <div class="form-group">
+                        <label>Gender</label>
+                        {{ passenger_formset.empty_form.gender }}
+                    </div>
+
+                    <div class="form-group">
+                        <label>ID Proof (Optional)</label>
+                        {{ passenger_formset.empty_form.id_proof }}
+                    </div>
+
+                    <div class="delete-field" hidden>
+                        {{ passenger_formset.empty_form.DELETE }}
+                    </div>
+
+                </div>
+
+            </template>
+
+        </div>
+
+        <!-- PAYMENT DETAILS -->
+        <div class="booking-card">
+
+            <h2>3. Payment Details</h2>
+
+            <div class="form-group">
+                <label for="{{ booking_form.payment_method.id_for_label }}">
+                    Payment Method (Optional)
+                </label>
+
+                {{ booking_form.payment_method }}
+                {{ booking_form.payment_method.errors }}
+            </div>
+
+            <p class="payment-note">
+                Payment is simulated for this academic project.
+                No actual money will be charged.
+                You can also record payment details separately.
+            </p>
+
+        </div>
+
+        <!-- BOOKING SUMMARY -->
+        <div class="booking-card">
+
+            <h2>4. Booking Summary</h2>
+
+            <p id="passenger-count">Passengers: 1</p>
+
+            <p id="total-fare">Total Fare: ₹0</p>
+
+            <p id="summary-message">
+                Select a train and add passengers to calculate the fare.
+            </p>
+
+        </div>
+
+        <button type="submit" class="btn btn-primary">
+            Submit Booking
+        </button>
+
+    </form>
+
+</section>
+
+<!-- TRAIN FARES -->
+<div id="train-fare-data" hidden>
+    {% for train in train_list %}
+        <span data-train-id="{{ train.id }}"
+              data-fare="{{ train.fare }}"></span>
+    {% endfor %}
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+
+<script src="{% static 'app3/script.js' %}"></script>
+
+{% endblock %}

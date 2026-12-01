@@ -1,0 +1,491 @@
+{% extends 'app3/base.html' %}
+
+{% block title %}Manage Bookings | Admin{% endblock %}
+
+{% block content %}
+
+<section class="management-page">
+
+    <div class="page-heading">
+        <h1>Passenger Bookings</h1>
+        <p>View and manage all booking-related records.</p>
+    </div>
+
+    {% if bookings %}
+
+    {% for booking in bookings %}
+
+    <div class="booking-card">
+
+        <h2>Booking Reference: {{ booking.booking_reference }}</h2>
+
+        <!-- BOOKING AND TRAIN DETAILS -->
+        <h3>Booking and Train Information</h3>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Customer</th>
+                        <th>Contact Email</th>
+                        <th>Train Number</th>
+                        <th>Train Name</th>
+                        <th>Source</th>
+                        <th>Destination</th>
+                        <th>Departure</th>
+                        <th>Journey Date</th>
+                        <th>Fare</th>
+                        <th>Booking Date</th>
+                        <th>Booking Status</th>
+                        <th>Remarks</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    <tr>
+                        <td>{{ booking.user.username }}</td>
+                        <td>{{ booking.contact_email }}</td>
+                        <td>{{ booking.train.number }}</td>
+                        <td>{{ booking.train.name }}</td>
+                        <td>{{ booking.train.source }}</td>
+                        <td>{{ booking.train.destination }}</td>
+                        <td>{{ booking.train.departure }}</td>
+                        <td>{{ booking.journey_date }}</td>
+                        <td>₹{{ booking.train.fare }}</td>
+                        <td>{{ booking.booked_at }}</td>
+                        <td>{{ booking.get_status_display }}</td>
+                        <td>{{ booking.remarks|default:"None" }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+
+        <!-- UPDATE BOOKING STATUS -->
+        <h3>Manage Booking Status</h3>
+
+        {% if booking.status == 'CANCELLED' %}
+
+        <p><strong>Booking Cancelled</strong></p>
+        <p>This booking cannot be reactivated.</p>
+
+        {% else %}
+
+        <form method="POST" action="{% url 'admin_bookings' %}" onsubmit="return confirmBookingStatus(this);">
+
+            {% csrf_token %}
+
+            <input type="hidden" name="booking_id" value="{{ booking.id }}">
+
+            <label for="status_{{ booking.id }}">
+                Select Booking Status:
+            </label>
+
+            <select name="status" id="status_{{ booking.id }}" data-current-status="{{ booking.status }}" required>
+
+                <option value="PENDING" {% if booking.status == 'PENDING' %}selected{% endif %}>
+                    Pending
+                </option>
+
+                <option value="CONFIRMED" {% if booking.status == 'CONFIRMED' %}selected{% endif %}>
+                    Confirmed
+                </option>
+
+                <option value="CANCELLED">
+                    Cancelled
+                </option>
+
+            </select>
+
+            <button type="submit" class="btn">
+                Update Status
+            </button>
+
+        </form>
+
+        {% endif %}
+
+
+        <!-- PASSENGER DETAILS -->
+        <h3>Passenger Details</h3>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Passenger Reference</th>
+                        <th>Passenger Name</th>
+                        <th>Age</th>
+                        <th>Gender</th>
+                        <th>ID Proof</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for passenger in booking.passengers.all %}
+                    <tr>
+                        <td>{{ passenger.passenger_reference }}</td>
+                        <td>{{ passenger.passenger_name }}</td>
+                        <td>{{ passenger.age }}</td>
+                        <td>{{ passenger.get_gender_display }}</td>
+                        <td>
+                            {% if passenger.id_proof %}
+                            <a href="{% url 'download_id_proof' passenger.id %}">
+                                Download ID Proof
+                            </a>
+                            <br>
+                            <small>{{ passenger.id_proof.name }}</small>
+                            {% else %}
+                            Not uploaded
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5">No passengers found.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+
+
+
+        <!-- SEAT DETAILS AND ALLOCATION -->
+        <h3>Seat Details</h3>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Booking Reference</th>
+                        <th>Passenger Reference</th>
+                        <th>Passenger Name</th>
+                        <th>Preferred Class</th>
+                        <th>Seat Reference</th>
+                        <th>Train Number</th>
+                        <th>Journey Date</th>
+                        <th>Coach</th>
+                        <th>Seat Number</th>
+                        <th>Allocated Seat Class</th>
+                        <th>Allocation Status</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for passenger in booking.passengers.all %}
+
+                    <tr>
+                        <td>{{ booking.booking_reference }}</td>
+                        <td>{{ passenger.passenger_reference }}</td>
+                        <td>{{ passenger.passenger_name }}</td>
+
+                        {% if passenger.allocated_seat %}
+
+                        {% with seat=passenger.allocated_seat %}
+
+                        <td>
+                            {% if booking.preferred_seat_class %}
+                            {{ booking.get_preferred_seat_class_display }}
+                            {% else %}
+                            {{ seat.get_seat_class_display }}
+                            {% endif %}
+                        </td>
+
+                        <td>{{ seat.seat_reference }}</td>
+                        <td>{{ seat.train.number }}</td>
+                        <td>{{ seat.journey_date }}</td>
+                        <td>{{ seat.coach }}</td>
+                        <td>{{ seat.seat_number }}</td>
+                        <td>{{ seat.get_seat_class_display }}</td>
+                        <td><strong>Allocated</strong></td>
+
+                        {% endwith %}
+
+                        {% elif passenger.ticket and passenger.ticket.seat %}
+
+                        {% with seat=passenger.ticket.seat %}
+
+                        <td>
+                            {% if booking.preferred_seat_class %}
+                            {{ booking.get_preferred_seat_class_display }}
+                            {% else %}
+                            {{ seat.get_seat_class_display }}
+                            {% endif %}
+                        </td>
+
+                        <td>{{ seat.seat_reference }}</td>
+                        <td>{{ seat.train.number }}</td>
+                        <td>{{ seat.journey_date }}</td>
+                        <td>{{ seat.coach }}</td>
+                        <td>{{ seat.seat_number }}</td>
+                        <td>{{ seat.get_seat_class_display }}</td>
+                        <td><strong>Allocated</strong></td>
+
+                        {% endwith %}
+
+                        {% else %}
+
+                        <td>
+                            {% if booking.preferred_seat_class %}
+                            {{ booking.get_preferred_seat_class_display }}
+                            {% else %}
+                            Not selected
+                            {% endif %}
+                        </td>
+
+                        <td colspan="6">Not allocated</td>
+
+                        {% endif %}
+                    </tr>
+
+                    {% if booking.status == 'CONFIRMED' and not passenger.allocated_seat and not passenger.ticket %}
+
+                    <tr>
+                        <td colspan="11">
+
+                            <strong>Allocate seat for {{ passenger.passenger_name }}</strong>
+
+                            <p>
+                                Preferred Class:
+                                <strong>
+                                    {{ booking.get_preferred_seat_class_display|default:"Not selected" }}
+                                </strong>
+                            </p>
+
+                            {% if booking.preferred_seat_class %}
+
+                            <form method="POST" action="{% url 'auto_allocate_seat' booking.id passenger.id %}"
+                                style="margin: 10px 0;">
+
+                                {% csrf_token %}
+
+                                <button type="submit" class="btn">
+                                    Auto Allocate Seat
+                                </button>
+                            </form>
+
+                            <form method="POST" action="{% url 'manual_allocate_seat' booking.id passenger.id %}"
+                                style="margin: 10px 0;">
+
+                                {% csrf_token %}
+
+                                <input type="text" name="coach" placeholder="Coach (Example: A1)" maxlength="10"
+                                    required>
+
+                                <input type="text" name="seat_number" placeholder="Seat Number" maxlength="10" required>
+
+                                <button type="submit" class="btn">
+                                    Manual Allocate
+                                </button>
+                            </form>
+
+                            {% else %}
+
+                            <p>
+                                Cannot allocate a seat.
+                                This booking has no preferred seat class.
+                            </p>
+
+                            {% endif %}
+
+                        </td>
+                    </tr>
+
+                    {% endif %}
+
+                    {% empty %}
+
+                    <tr>
+                        <td colspan="11">No passengers found.</td>
+                    </tr>
+
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- TICKET DETAILS AND GENERATION -->
+        <h3>Ticket Details</h3>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Passenger Name</th>
+                        <th>Ticket Number</th>
+                        <th>Seat</th>
+                        <th>Ticket Status</th>
+                        <th>Issued Date</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for passenger in booking.passengers.all %}
+
+                    <tr>
+                        <td>{{ passenger.passenger_name }}</td>
+
+                        {% if passenger.ticket %}
+
+                        <td>
+                            {{ passenger.ticket.ticket_number }}
+                        </td>
+
+                        <td>
+                            {% if passenger.ticket.seat %}
+                            {{ passenger.ticket.seat.coach }}-{{ passenger.ticket.seat.seat_number }}
+                            {% else %}
+                            Not allocated
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {{ passenger.ticket.get_status_display }}
+                        </td>
+
+                        <td>
+                            {{ passenger.ticket.issued_at }}
+                        </td>
+
+                        <td>
+                            Ticket Generated
+                        </td>
+
+                        {% else %}
+
+                        <td>Not generated</td>
+
+                        <td>
+                            {% if passenger.allocated_seat %}
+                            {{ passenger.allocated_seat.coach }}-{{ passenger.allocated_seat.seat_number }}
+                            {% else %}
+                            Not allocated
+                            {% endif %}
+                        </td>
+
+                        <td>Not generated</td>
+                        <td>—</td>
+
+                        <td>
+
+                            {% if booking.status == 'CONFIRMED' and passenger.allocated_seat %}
+
+                            <form method="POST" action="{% url 'generate_ticket' booking.id passenger.id %}"
+                                onsubmit="return confirm('Generate ticket for {{ passenger.passenger_name|escapejs }}?');">
+
+                                {% csrf_token %}
+
+                                <button type="submit" class="btn">
+                                    Generate Ticket
+                                </button>
+
+                            </form>
+
+                            {% elif booking.status != 'CONFIRMED' %}
+
+                            Confirm booking first.
+
+                            {% else %}
+
+                            Allocate seat first.
+
+                            {% endif %}
+
+                        </td>
+
+                        {% endif %}
+
+                    </tr>
+
+                    {% empty %}
+
+                    <tr>
+                        <td colspan="6">No passengers found.</td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+            </table>
+        </div>
+
+
+        <!-- PAYMENT DETAILS -->
+        <h3>Payment Details</h3>
+
+        {% if booking.payment %}
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Payment Reference</th>
+                        <th>Amount</th>
+                        <th>Payment Method</th>
+                        <th>Payment Status</th>
+                        <th>Transaction ID</th>
+                        <th>Payment Date</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    <tr>
+                        <td>{{ booking.payment.payment_reference }}</td>
+                        <td>₹{{ booking.payment.amount }}</td>
+                        <td>{{ booking.payment.get_payment_method_display }}</td>
+                        <td>{{ booking.payment.get_payment_status_display }}</td>
+                        <td>{{ booking.payment.transaction_id|default:"Not available" }}</td>
+                        <td>{{ booking.payment.payment_date|default:"Not recorded" }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        {% else %}
+
+        <p>Payment details not available.</p>
+
+        {% endif %}
+
+    </div>
+
+    {% endfor %}
+
+    {% else %}
+
+    <div class="booking-card">
+        <p>No bookings have been made yet.</p>
+    </div>
+
+    {% endif %}
+
+</section>
+
+
+<script>
+    function confirmBookingStatus(form) {
+
+        const select = form.querySelector('select[name="status"]');
+        const selectedStatus = select.value;
+        const currentStatus = select.dataset.currentStatus;
+
+        if (selectedStatus === currentStatus) {
+            alert('This booking already has the selected status.');
+            return false;
+        }
+
+        if (selectedStatus === 'CANCELLED') {
+            return confirm(
+                'Are you sure you want to cancel this booking? Allocated seats will be released.'
+            );
+        }
+
+        return true;
+    }
+</script>
+
+{% endblock %}

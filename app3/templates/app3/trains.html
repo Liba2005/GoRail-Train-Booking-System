@@ -1,0 +1,285 @@
+
+{% extends 'app3/base.html' %}
+
+{% block title %}Available Trains | GoRail{% endblock %}
+
+{% block content %}
+
+<!-- AVAILABLE TRAINS SECTION -->
+<section class="trains-section">
+
+    <h2>Available Trains</h2>
+
+    <p>Explore the available trains and choose your journey.</p>
+
+    {% if is_admin %}
+        <a href="{% url 'add_train' %}" class="btn">
+            + Add New Train
+        </a>
+    {% endif %}
+
+
+    <!-- TRAIN SEARCH AND FILTERS -->
+    <div class="train-search-section">
+
+        <h3>Search and Filter Trains</h3>
+
+        <form method="GET"
+              action="{% url 'trains' %}"
+              id="train-search-form">
+
+            <div class="filter-group">
+
+                <label for="search">Search Train</label>
+
+                <input
+                    type="text"
+                    id="search"
+                    name="q"
+                    placeholder="Train number or name"
+                    value="{{ request.GET.q }}"
+                >
+
+            </div>
+
+
+            <div class="filter-group">
+
+                <label for="source">Source</label>
+
+                <input
+                    type="text"
+                    id="source"
+                    name="source"
+                    placeholder="Enter source station"
+                    value="{{ request.GET.source }}"
+                >
+
+            </div>
+
+
+            <div class="filter-group">
+
+                <label for="destination">Destination</label>
+
+                <input
+                    type="text"
+                    id="destination"
+                    name="destination"
+                    placeholder="Enter destination station"
+                    value="{{ request.GET.destination }}"
+                >
+
+            </div>
+
+
+            <div class="filter-group">
+
+                <label for="max_fare">Maximum Fare (₹)</label>
+
+                <input
+                    type="number"
+                    id="max_fare"
+                    name="max_fare"
+                    min="0"
+                    placeholder="Enter maximum fare"
+                    value="{{ request.GET.max_fare }}"
+                >
+
+            </div>
+
+
+            <div class="filter-group">
+
+                <label for="sort">Sort By</label>
+
+                <select id="sort" name="sort">
+
+                    <option value="">Default</option>
+
+                    <option value="fare_asc"
+                        {% if request.GET.sort == 'fare_asc' %}selected{% endif %}>
+                        Fare: Low to High
+                    </option>
+
+                    <option value="fare_desc"
+                        {% if request.GET.sort == 'fare_desc' %}selected{% endif %}>
+                        Fare: High to Low
+                    </option>
+
+                    <option value="departure"
+                        {% if request.GET.sort == 'departure' %}selected{% endif %}>
+                        Departure Time
+                    </option>
+
+                </select>
+
+            </div>
+
+
+            <div class="filter-actions">
+
+                <button type="submit" class="btn">
+                    Search Trains
+                </button>
+
+                <a href="{% url 'trains' %}" class="btn">
+                    Clear Filters
+                </a>
+
+            </div>
+
+        </form>
+
+    </div>
+
+
+    <!-- DYNAMIC TRAIN RESULTS -->
+    <div id="train-results">
+
+        {% include 'app3/partials/train_results.html' %}
+
+    </div>
+
+    <p id="search-message" role="status" aria-live="polite"></p>
+
+
+</section>
+
+
+<!-- BOOKING INSTRUCTIONS -->
+<section class="booking-instructions">
+
+    <h2>How to Book Your Ticket</h2>
+
+    <ol>
+        <li>Browse the available trains.</li>
+        <li>Search and filter to find your preferred train.</li>
+        <li>Choose your train.</li>
+        <li>Enter your journey date and passenger details.</li>
+        <li>Select a payment method if required.</li>
+        <li>Submit your booking form.</li>
+    </ol>
+
+    {% if user.is_authenticated %}
+
+        <a href="{% url 'booking' %}" class="btn">
+            Book a Ticket
+        </a>
+
+    {% else %}
+
+        <a href="{% url 'login' %}" class="btn">
+            Login to Book
+        </a>
+
+    {% endif %}
+
+</section>
+
+
+<!-- FETCH API -->
+<script>
+
+document.addEventListener('DOMContentLoaded', function () {
+
+    const searchForm = document.getElementById('train-search-form');
+    const resultsContainer = document.getElementById('train-results');
+    const searchMessage = document.getElementById('search-message');
+
+    let searchTimer;
+
+
+    // FUNCTION TO SEARCH TRAINS USING FETCH API
+    function fetchTrains() {
+
+        const formData = new FormData(searchForm);
+        const searchParams = new URLSearchParams(formData);
+
+        const url = searchForm.action + '?' + searchParams.toString();
+
+        searchMessage.textContent = 'Searching trains...';
+
+        fetch(url, {
+            method: 'GET',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+
+        .then(response => response.json().then(data => ({
+            ok: response.ok,
+            data: data
+        })))
+
+        .then(result => {
+
+            if (!result.ok || !result.data.success) {
+                throw new Error(
+                    result.data.message || 'Unable to search trains.'
+                );
+            }
+
+            // UPDATE TRAIN RESULTS WITHOUT PAGE RELOAD
+            resultsContainer.innerHTML = result.data.html;
+
+            searchMessage.textContent = 'Train results updated.';
+
+            // UPDATE URL WITH CURRENT FILTERS
+            window.history.replaceState({}, '', url);
+
+        })
+
+        .catch(error => {
+
+            searchMessage.textContent = error.message;
+
+        });
+
+    }
+
+
+    // FORM SUBMISSION
+    searchForm.addEventListener('submit', function (event) {
+
+        event.preventDefault();
+
+        clearTimeout(searchTimer);
+
+        fetchTrains();
+
+    });
+
+
+    // AUTOMATIC SEARCH WHEN TEXT OR FARE CHANGES
+    searchForm.querySelectorAll('input').forEach(function (input) {
+
+        input.addEventListener('input', function () {
+
+            clearTimeout(searchTimer);
+
+            searchTimer = setTimeout(function () {
+                fetchTrains();
+            }, 500);
+
+        });
+
+    });
+
+
+    // AUTOMATIC SEARCH WHEN SORTING CHANGES
+    searchForm.querySelectorAll('select').forEach(function (select) {
+
+        select.addEventListener('change', function () {
+
+            fetchTrains();
+
+        });
+
+    });
+
+});
+
+</script>
+
+{% endblock %}

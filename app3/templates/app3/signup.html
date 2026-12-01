@@ -1,0 +1,41 @@
+
+{% extends 'app3/base.html' %}
+
+{% block title %}Sign Up | Train Booking System{% endblock %}
+
+{% block content %}
+
+<section class="auth-container">
+
+    <h2>Create Your Account</h2>
+
+    <p>Register to start booking train tickets.</p>
+
+    {% if form.errors %}
+        <div class="error-message">
+            Please correct the errors below.
+        </div>
+    {% endif %}
+
+    <form method="POST">
+
+        {% csrf_token %}
+
+        {{ form.as_p }}
+
+        <button type="submit" class="btn">
+            Sign Up
+        </button>
+
+    </form>
+
+    <p>
+        Already have an account?
+        <a href="{% url 'login' %}">
+            Login Here
+        </a>
+    </p>
+
+</section>
+
+{% endblock %}

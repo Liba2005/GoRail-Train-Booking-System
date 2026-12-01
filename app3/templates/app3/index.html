@@ -1,0 +1,158 @@
+
+{% extends 'app3/base.html' %}
+{% load static %}
+
+{% block title %}Home | Train Booking System{% endblock %}
+
+{% block content %}
+
+<!-- HERO SECTION -->
+<section class="hero-section">
+
+    <h2>Welcome to Online Train Ticket Booking</h2>
+
+    <p>
+        Book your train tickets easily and quickly.
+        Explore available trains and plan your next journey
+        with a simple and convenient booking experience.
+    </p>
+
+    <a href="{% url 'trains' %}" class="btn">
+        Explore Trains
+    </a>
+
+    {% if user.is_authenticated %}
+
+        <a href="{% url 'booking' %}" class="btn">
+            Book Your Ticket
+        </a>
+
+        {% if user.is_staff %}
+            <a href="{% url 'admin_dashboard' %}" class="btn">
+                Admin Dashboard
+            </a>
+        {% else %}
+            <a href="{% url 'user_dashboard' %}" class="btn">
+                My Dashboard
+            </a>
+        {% endif %}
+
+    {% else %}
+
+        <a href="{% url 'login' %}" class="btn">
+            Login to Book
+        </a>
+
+        <a href="{% url 'signup' %}" class="btn">
+            Create Account
+        </a>
+
+    {% endif %}
+
+</section>
+
+
+<!-- ABOUT SECTION -->
+<section class="about-section">
+
+    <h2>About Our Service</h2>
+
+    <p>
+        Our Online Train Ticket Booking System makes
+        train travel planning simple and convenient.
+        Browse available trains, add multiple passengers,
+        manage bookings and keep track of your tickets
+        through an easy-to-use platform.
+    </p>
+
+    <img src="{% static 'app3/train.jpg' %}"
+         alt="Passenger train">
+
+</section>
+
+
+<!-- SERVICES SECTION -->
+<section class="services-section">
+
+    <h2>Our Services</h2>
+
+    <div class="dashboard-grid">
+
+        {% for service in services %}
+
+            <article class="dashboard-card">
+                <h3>{{ service }}</h3>
+            </article>
+
+        {% empty %}
+
+            <p>Our services will be available soon.</p>
+
+        {% endfor %}
+
+    </div>
+
+</section>
+
+
+
+<!-- BOOKING AND CANCELLATION GUIDELINES -->
+<section class="documents-section">
+
+    <h2>Booking and Cancellation Guidelines</h2>
+
+    <p>
+        Access important information and guidelines related
+        to train ticket booking and cancellation.
+    </p>
+
+    {% if documents %}
+
+        <div class="dashboard-grid">
+
+            {% for document in documents %}
+
+                <article class="dashboard-card">
+
+                    <h3>{{ document.title }}</h3>
+
+                    <div class="document-actions">
+
+                        <a href="{% url 'view_document' document.id %}"
+                           class="btn"
+                           target="_blank">
+                            View PDF
+                        </a>
+
+                        <a href="{% url 'download_document' document.id %}"
+                           class="btn">
+                            Download
+                        </a>
+
+                    </div>
+
+                </article>
+
+            {% endfor %}
+
+        </div>
+
+    {% else %}
+
+        <p>No guidelines are currently available.</p>
+
+    {% endif %}
+
+</section>
+
+
+<!-- NOTICE SECTION -->
+<section class="notice-section">
+
+    <h2>Important Notice</h2>
+
+    <p>{{ notice }}</p>
+
+</section>
+
+{% endblock %}

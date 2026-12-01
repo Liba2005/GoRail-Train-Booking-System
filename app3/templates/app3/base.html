@@ -1,0 +1,104 @@
+
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{% block title %}GoRail | Online Train Ticket Booking{% endblock %}</title>
+
+    <link rel="stylesheet" href="{% static 'app3/style.css' %}">
+
+    {% block extra_css %}{% endblock %}
+</head>
+
+<body>
+
+    <!-- HEADER -->
+    <header>
+        <h1>GoRail</h1>
+        <p>Online Train Ticket Booking</p>
+        <p>Travel smarter. Book easier. Journey better.</p>
+    </header>
+
+
+    <!-- NAVIGATION -->
+    <nav>
+
+        <a href="{% url 'index' %}">Home</a>
+
+        <a href="{% url 'trains' %}">Trains</a>
+
+        {% if user.is_authenticated %}
+
+            <a href="{% url 'booking' %}">Book Ticket</a>
+
+            {% if user.is_superuser or user.is_staff %}
+                <a href="{% url 'admin_dashboard' %}">Admin Dashboard</a>
+            {% else %}
+                <a href="{% url 'user_dashboard' %}">My Dashboard</a>
+            {% endif %}
+
+            <!-- PROFILE ICON -->
+            <a href="{% url 'manage_profile' %}" class="profile-nav-link">
+                <span class="profile-nav-icon">👤</span>
+                Profile
+            </a>
+
+            <span class="welcome-user">
+                Welcome, {{ user.username }}
+            </span>
+
+            <form method="POST" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button type="submit">Logout</button>
+            </form>
+
+        {% else %}
+
+            <a href="{% url 'login' %}">Login</a>
+
+            <a href="{% url 'signup' %}">Sign Up</a>
+
+        {% endif %}
+
+    </nav>
+
+
+    <!-- DJANGO MESSAGES -->
+    <main>
+
+        {% if messages %}
+
+            {% for message in messages %}
+
+                <div class="message {{ message.tags }}">
+                    {{ message }}
+                </div>
+
+            {% endfor %}
+
+        {% endif %}
+
+
+        <!-- PAGE CONTENT -->
+        {% block content %}
+        {% endblock %}
+
+    </main>
+
+
+    <!-- FOOTER -->
+    <footer>
+        <p>&copy; 2026 GoRail - Online Train Ticket Booking.</p>
+        <p>Travel smarter. Book easier. Journey better.</p>
+    </footer>
+
+
+    {% block extra_js %}{% endblock %}
+
+</body>
+</html>
