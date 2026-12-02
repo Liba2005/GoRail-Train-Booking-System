@@ -48,10 +48,6 @@
                 Profile
             </a>
 
-            <span class="welcome-user">
-                Welcome, {{ user.username }}
-            </span>
-
             <form method="POST" action="{% url 'logout' %}">
                 {% csrf_token %}
                 <button type="submit">Logout</button>
